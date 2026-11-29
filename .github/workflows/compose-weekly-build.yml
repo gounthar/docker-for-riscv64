@@ -1,237 +1,219 @@
 name: Weekly Docker Compose RISC-V64 Build
 
+# Upstream docker/compose publishes docker-compose-linux-riscv64 with every
+# release (checked v2.20.0 through v5.8.1), with a .sha256 file, SBOM,
+# provenance and sigstore signature. This workflow no longer compiles Compose:
+# it downloads the upstream binary, checks it against the sha256 digest GitHub
+# records for the release asset, runs `docker-compose version` once on
+# riscv64, and republishes it as docker-compose in compose-vX.Y.Z-riscv64 so
+# the Debian and RPM package workflows keep working unchanged.
+#
+# Triggered by track-compose-releases.yml with a release tag. There is no
+# schedule any more: the weekly dev build from main existed because nobody
+# else built riscv64. The workflow name is kept because
+# build-compose-package.yml listens for it through workflow_run.
+
 on:
-  schedule:
-    # Run every Sunday at 03:00 UTC (1 hour after Docker build)
-    - cron: '0 3 * * 0'
   workflow_dispatch:
     inputs:
       compose_ref:
-        description: 'Compose ref to build (branch/tag/commit)'
-        required: false
-        default: 'main'
+        description: 'Upstream Compose release tag to repackage (e.g. v5.8.1)'
+        required: true
 
 permissions:
   contents: write
   issues: write
   actions: write
 
+env:
+  UPSTREAM_REPO: docker/compose
+  UPSTREAM_ASSET: docker-compose-linux-riscv64
+
 jobs:
   build-compose:
+    # riscv64 runner so the downloaded binary is executed natively once
+    # before it is republished.
     runs-on: [self-hosted, riscv64]
 
     steps:
-      # Compute the build date once. Steps that each ran `date +%Y%m%d`
-      # disagreed when a run crossed midnight in the runner's local time:
-      # the image was tagged with one day and looked up with the next.
-      - name: Set build date
-        run: echo "BUILD_DATE=$(date +%Y%m%d)" >> "$GITHUB_ENV"
-
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          # Don't checkout all submodules - we only need compose
-          submodules: false
-          fetch-depth: 0
-
-      - name: Checkout compose submodule only
+      - name: Ensure gh is installed
         run: |
-          # Only init and update the compose submodule (skip moby, cli, cagent)
-          git submodule update --init --depth 1 compose
-          cd compose
-          git fetch origin --tags
-          git checkout ${{ github.event.inputs.compose_ref || 'main' }}
-          # Pull only if it's a branch (not a tag)
-          if git show-ref --verify --quiet refs/remotes/origin/${{ github.event.inputs.compose_ref || 'main' }}; then
-            git pull origin ${{ github.event.inputs.compose_ref || 'main' }}
+          if ! command -v gh >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y gh
           fi
 
-      - name: Build docker-compose binary
+      - name: Validate release tag
+        env:
+          COMPOSE_REF: ${{ github.event.inputs.compose_ref }}
         run: |
           set -euo pipefail
-          cd compose
+          if ! [[ "$COMPOSE_REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::compose_ref must be an upstream release tag like v5.8.1, got '$COMPOSE_REF'"
+            exit 1
+          fi
+          CLEAN_REF="${COMPOSE_REF#v}"
+          echo "UPSTREAM_TAG=v${CLEAN_REF}" >> "$GITHUB_ENV"
+          echo "CLEAN_REF=${CLEAN_REF}" >> "$GITHUB_ENV"
 
-          # Set version from git tag
-          VERSION=$(git describe --tags --always)
-          echo "Building compose version: $VERSION"
-
-          # Build with version info and explicit GOOS/GOARCH
-          export GOOS=linux GOARCH=riscv64 CGO_ENABLED=0
-          make VERSION="$VERSION"
-
-          # Verify binary exists
-          ls -lh bin/build/docker-compose
-
-      - name: Extract binary
-        run: |
-          DATE="${BUILD_DATE}"
-          mkdir -p release-compose-$DATE
-
-          # Copy binary
-          cp compose/bin/build/docker-compose release-compose-$DATE/
-          chmod +x release-compose-$DATE/docker-compose
-
-          # Get version
-          ./release-compose-$DATE/docker-compose version > release-compose-$DATE/VERSION.txt 2>&1 || echo "Version command not available"
-
-          ls -lh release-compose-$DATE/
-
-      - name: Create release
+      - name: Download upstream riscv64 binary and verify sha256
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Ensure gh is installed
-          if ! command -v gh >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y gh || true
+          WORK="${RUNNER_TEMP}/compose-${CLEAN_REF}"
+          rm -rf "$WORK" && mkdir -p "$WORK"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+
+          # GitHub stores a sha256 digest for every release asset.
+          DIGEST=$(gh api "repos/${UPSTREAM_REPO}/releases/tags/${UPSTREAM_TAG}" \
+            --jq ".assets[] | select(.name == \"${UPSTREAM_ASSET}\") | .digest")
+          if [ -z "$DIGEST" ]; then
+            echo "::error::${UPSTREAM_REPO} ${UPSTREAM_TAG} has no ${UPSTREAM_ASSET} asset"
+            exit 1
+          fi
+          EXPECTED="${DIGEST#sha256:}"
+          if ! [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected digest format for ${UPSTREAM_ASSET}: '$DIGEST'"
+            exit 1
           fi
 
-          DATE="${BUILD_DATE}"
-          COMPOSE_REF="${{ github.event.inputs.compose_ref || 'main' }}"
+          gh release download "$UPSTREAM_TAG" --repo "$UPSTREAM_REPO" \
+            --pattern "$UPSTREAM_ASSET" --dir "$WORK"
 
-          # Get version from submodule
-          cd compose
-          COMPOSE_VERSION=$(git describe --tags --always)
-          cd ..
+          ACTUAL=$(sha256sum "$WORK/$UPSTREAM_ASSET" | awk '{print $1}')
+          echo "expected sha256: $EXPECTED"
+          echo "actual   sha256: $ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::sha256 mismatch for ${UPSTREAM_ASSET} ${UPSTREAM_TAG}"
+            exit 1
+          fi
+          echo "UPSTREAM_SHA256=$EXPECTED" >> "$GITHUB_ENV"
 
-          # Determine release version (handle both v2.40.1 and 2.40.1 formats)
-          if [[ "$COMPOSE_REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+.*$ ]]; then
-            # Official release: v2.26.1 or 2.26.1 -> compose-v2.26.1-riscv64
-            CLEAN_REF="${COMPOSE_REF#v}"
-            RELEASE_VERSION="compose-v${CLEAN_REF}-riscv64"
-            RELEASE_TITLE="Docker Compose v${CLEAN_REF} for RISC-V64"
-            VERSION_INFO="**Docker Compose Version:** v${CLEAN_REF}"
-          else
-            # Development build
-            RELEASE_VERSION="compose-v${DATE}-dev"
-            RELEASE_TITLE="Docker Compose RISC-V64 Development Build ${DATE}"
-            VERSION_INFO="**Compose Branch:** ${COMPOSE_REF}
-          **Compose Version:** ${COMPOSE_VERSION}"
+      - name: Check and stage binary
+        run: |
+          set -euo pipefail
+          P="$WORK/$UPSTREAM_ASSET"
+          chmod +x "$P"
+          file "$P"
+          if ! file "$P" | grep -q 'RISC-V'; then
+            echo "::error::${UPSTREAM_ASSET} is not a RISC-V executable"
+            exit 1
+          fi
+          # Run it natively and make sure it reports the tag we asked for
+          # ("Docker Compose version v5.8.1").
+          VERSION_OUT=$("$P" version 2>&1)
+          echo "$VERSION_OUT"
+          if [[ "$VERSION_OUT" != *" ${UPSTREAM_TAG}" ]]; then
+            echo "::error::'docker-compose version' does not report ${UPSTREAM_TAG}"
+            exit 1
           fi
 
-          cat > release-notes.md << EOF
-          Automated build of Docker Compose v2 plugin for RISC-V64
+          OUT="$WORK/release"
+          mkdir -p "$OUT"
+          # The package workflows download the asset named docker-compose.
+          cp "$P" "$OUT/docker-compose"
+          echo "$VERSION_OUT" > "$OUT/VERSION.txt"
+          (cd "$OUT" && sha256sum docker-compose > SHA256SUMS)
+          ls -lh "$OUT"
 
-          ${VERSION_INFO}
-          **Build Date:** ${BUILD_DATE:0:4}-${BUILD_DATE:4:2}-${BUILD_DATE:6:2}
-          **Architecture:** riscv64
+      - name: Create release
+        id: create_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RELEASE_VERSION="compose-v${CLEAN_REF}-riscv64"
+          echo "release_version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
 
-          **Installation:**
+          # gh release create makes a draft, uploads, then publishes. It
+          # deletes the draft when an upload fails, but a run killed
+          # mid-upload (runner lost) leaves it behind. Skip only a published
+          # release that has the binary the package workflows download.
+          if STATE=$(gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" \
+                --json isDraft,assets \
+                --jq '[.isDraft, ([.assets[].name] | index("docker-compose") != null)] | @tsv' 2>/dev/null); then
+            read -r IS_DRAFT HAS_BINARY <<< "$STATE"
+            if [ "$IS_DRAFT" = "true" ]; then
+              echo "Found unfinished draft ${RELEASE_VERSION}; deleting it and recreating"
+              gh release delete "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --yes
+            elif [ "$HAS_BINARY" = "true" ]; then
+              echo "Release ${RELEASE_VERSION} already published, skipping creation"
+              exit 0
+            else
+              echo "Release ${RELEASE_VERSION} is published without docker-compose; uploading assets"
+              gh release upload "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --clobber "$WORK"/release/*
+              exit 0
+            fi
+          fi
+
+          cat > "$WORK/release-notes.md" << NOTES
+          Docker Compose v${CLEAN_REF} for RISC-V64
+
+          This is the official upstream binary, unmodified, taken from
+          https://github.com/${UPSTREAM_REPO}/releases/tag/${UPSTREAM_TAG}
+          (asset \`${UPSTREAM_ASSET}\`, sha256 \`${UPSTREAM_SHA256}\`).
+          It is republished here as \`docker-compose\` for the Debian and RPM
+          packages in this repository's APT and RPM repos.
+
+          **Packages (recommended):** \`sudo apt-get install docker-compose-plugin\`
+          or \`sudo dnf install docker-compose-plugin\` from this repository.
+
+          **Binary:**
           \`\`\`bash
-          # Download binary
-          wget https://github.com/gounthar/docker-for-riscv64/releases/download/${RELEASE_VERSION}/docker-compose
+          wget https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_VERSION}/docker-compose
           chmod +x docker-compose
-
-          # Install as Docker CLI plugin
           sudo mkdir -p /usr/libexec/docker/cli-plugins
           sudo mv docker-compose /usr/libexec/docker/cli-plugins/
-
-          # Verify
           docker compose version
           \`\`\`
 
-          **Backward Compatibility:**
-          \`\`\`bash
-          # Create symlink for legacy docker-compose command
-          sudo ln -s /usr/libexec/docker/cli-plugins/docker-compose /usr/bin/docker-compose
-          docker-compose version
-          \`\`\`
-
-          **Build Command:**
-          \`\`\`bash
-          cd compose
-          make VERSION=${COMPOSE_VERSION}
-          \`\`\`
-
-          Automated build on RISC-V64 hardware
-          EOF
-
-          # For development builds, delete existing release if it exists
-          if [[ "$RELEASE_VERSION" =~ -dev$ ]]; then
-            echo "Checking for existing development release..."
-            if gh release view "${RELEASE_VERSION}" >/dev/null 2>&1; then
-              echo "Deleting existing release ${RELEASE_VERSION}..."
-              gh release delete "${RELEASE_VERSION}" --yes
-            fi
-          fi
+          Or download \`${UPSTREAM_ASSET}\` straight from the upstream release.
+          NOTES
 
           gh release create "${RELEASE_VERSION}" \
-            --title "${RELEASE_TITLE}" \
-            --notes-file release-notes.md \
-            release-compose-$DATE/*
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Docker Compose v${CLEAN_REF} for RISC-V64" \
+            --notes-file "$WORK/release-notes.md" \
+            "$WORK"/release/*
 
       - name: Close tracking issue
-        if: ${{ success() }}
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.create_release.outputs.release_version }}
         run: |
           set -euo pipefail
-          COMPOSE_REF="${{ github.event.inputs.compose_ref || 'main' }}"
+          echo "Searching for tracking issue for Docker Compose ${UPSTREAM_TAG}..."
+          ISSUE_NUMBER=$(gh issue list \
+            --repo "$GITHUB_REPOSITORY" \
+            --label "build-in-progress,compose-release" \
+            --state open \
+            --limit 200 \
+            --json number,title \
+            --jq ".[] | select(.title | contains(\"${UPSTREAM_TAG}\")) | .number" \
+            | head -n1)
 
-          # Only close issues for official releases (not dev builds)
-          if [[ "$COMPOSE_REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+.*$ ]]; then
-            # Normalize version format to match release creation
-            CLEAN_REF="${COMPOSE_REF#v}"
-            VERSION_TAG="v${CLEAN_REF}"
-            RELEASE_VERSION="compose-${VERSION_TAG}-riscv64"
-
-            echo "Searching for tracking issue for Docker Compose ${VERSION_TAG}..."
-
-            # Find the issue by label and title (if tracking workflow exists)
-            ISSUE_NUMBER=$(gh issue list \
-              --label "build-in-progress,compose-release" \
-              --state open \
-              --limit 200 \
-              --json number,title \
-              --jq ".[] | select(.title | contains(\"${VERSION_TAG}\")) | .number" \
-              | head -n1)
-
-            if [ -n "$ISSUE_NUMBER" ]; then
-              echo "Found tracking issue #${ISSUE_NUMBER}"
-
-              # Comment on the issue with release link
-              gh issue comment "$ISSUE_NUMBER" \
-                --body "Build completed successfully! Release published: https://github.com/${{ github.repository }}/releases/tag/${RELEASE_VERSION}"
-
-              # Close the issue
-              gh issue close "$ISSUE_NUMBER" \
-                --reason completed \
-                --comment "Automatically closing - release published."
-
-              echo "Issue #${ISSUE_NUMBER} closed successfully"
-            else
-              echo "No tracking issue found for ${VERSION_TAG}"
-            fi
-          else
-            echo "Skipping issue closing for development build"
+          if [ -z "$ISSUE_NUMBER" ]; then
+            echo "No tracking issue found for ${UPSTREAM_TAG}"
+            exit 0
           fi
+
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body "Release published: ${RELEASE_URL}"
+          gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --reason completed \
+            --comment "Automatically closing - release published."
+          echo "Issue #${ISSUE_NUMBER} closed"
 
       - name: Trigger package builds
-        if: ${{ success() }}
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.create_release.outputs.release_version }}
         run: |
           set -euo pipefail
-          COMPOSE_REF="${{ github.event.inputs.compose_ref || 'main' }}"
-
-          # Only trigger package builds for official releases (not dev builds)
-          if [[ "$COMPOSE_REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+.*$ ]]; then
-            CLEAN_REF="${COMPOSE_REF#v}"
-            RELEASE_TAG="compose-v${CLEAN_REF}-riscv64"
-
-            echo "Triggering package builds for $RELEASE_TAG..."
-
-            # Trigger Debian package build
-            gh workflow run build-compose-package.yml -f release_tag="$RELEASE_TAG"
-            echo "✓ Triggered build-compose-package.yml"
-
-            # Trigger RPM package build
-            gh workflow run build-compose-rpm.yml -f release_tag="$RELEASE_TAG"
-            echo "✓ Triggered build-compose-rpm.yml"
-
-            echo ""
-            echo "Package builds triggered successfully!"
-            echo "Monitor progress: gh run list --workflow=build-compose-package.yml --limit 1"
-          else
-            echo "Skipping package builds for development build"
-          fi
+          # Wait briefly for release assets to be fully available
+          sleep 10
+          gh workflow run build-compose-package.yml --repo "$GITHUB_REPOSITORY" -f release_tag="$RELEASE_TAG"
+          echo "Triggered build-compose-package.yml for $RELEASE_TAG"
+          gh workflow run build-compose-rpm.yml --repo "$GITHUB_REPOSITORY" -f release_tag="$RELEASE_TAG"
+          echo "Triggered build-compose-rpm.yml for $RELEASE_TAG"

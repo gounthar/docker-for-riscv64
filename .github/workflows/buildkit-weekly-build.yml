@@ -128,9 +128,25 @@ jobs:
           RELEASE_VERSION="buildkit-v${CLEAN_REF}-riscv64"
           echo "release_version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
 
-          if gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release ${RELEASE_VERSION} already exists, skipping creation"
-            exit 0
+          # gh release create makes a draft, uploads, then publishes. It
+          # deletes the draft when an upload fails, but a run killed
+          # mid-upload (runner lost) leaves it behind. Skip only a published
+          # release that has both binaries the package workflows download.
+          if STATE=$(gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" \
+                --json isDraft,assets \
+                --jq '[.isDraft, ([.assets[].name] | (index("buildkitd") != null and index("buildctl") != null))] | @tsv' 2>/dev/null); then
+            read -r IS_DRAFT HAS_BINARIES <<< "$STATE"
+            if [ "$IS_DRAFT" = "true" ]; then
+              echo "Found unfinished draft ${RELEASE_VERSION}; deleting it and recreating"
+              gh release delete "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --yes
+            elif [ "$HAS_BINARIES" = "true" ]; then
+              echo "Release ${RELEASE_VERSION} already published, skipping creation"
+              exit 0
+            else
+              echo "Release ${RELEASE_VERSION} is published without buildkitd/buildctl; uploading assets"
+              gh release upload "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --clobber "$WORK"/release/*
+              exit 0
+            fi
           fi
 
           cat > "$WORK/release-notes.md" << NOTES

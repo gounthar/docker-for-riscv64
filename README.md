@@ -286,7 +286,7 @@ docker --version
 
 ### Docker Compose Installation
 
-Docker Compose v2 is available as a separate plugin package:
+Docker Compose v2 is available as a separate plugin package. The binary inside it is the official upstream `docker-compose-linux-riscv64` from [docker/compose releases](https://github.com/docker/compose/releases), checked against its sha256 and repackaged here, not rebuilt:
 
 #### Option 1: APT Repository (Recommended)
 
@@ -322,10 +322,12 @@ sudo apt-get install -f  # Fix any dependencies
 
 #### Option 3: Manual Binary Installation
 
+Without packages, take the binary straight from upstream:
+
 ```bash
 # Download binary
-COMPOSE_VERSION="compose-v2.40.1-riscv64"
-wget "https://github.com/gounthar/docker-for-riscv64/releases/download/${COMPOSE_VERSION}/docker-compose"
+COMPOSE_VERSION="v5.8.1"
+wget -O docker-compose "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-riscv64"
 
 # Install as Docker CLI plugin
 sudo mkdir -p /usr/libexec/docker/cli-plugins
