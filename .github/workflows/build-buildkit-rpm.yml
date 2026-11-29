@@ -47,11 +47,11 @@ jobs:
           fi
 
           # Find the latest BuildKit OFFICIAL release (skip dev/weekly builds)
-          # gh release list outputs: Title<TAB>Status<TAB>Tag<TAB>Date
-          # Match official pattern: buildkit-vX.Y.Z or buildkit-vX.Y.Z-riscv64
+          # Match official pattern: buildkit-vX.Y.Z-riscv64 (--limit 200: the repo
+          # publishes several releases a day, so 20 no longer reached it)
           # Skip dev pattern: buildkit-vYYYYMMDD-dev
-          RELEASE_TAG=$(gh release list --repo gounthar/docker-for-riscv64 --limit 20 | \
-                        awk -F'\t' '$3 ~ /^buildkit-v[0-9]+\.[0-9]+\.[0-9]+/ {print $3; exit}')
+          RELEASE_TAG=$(gh release list --repo gounthar/docker-for-riscv64 --limit 200 \
+                        --json tagName --jq '[.[].tagName | select(test("^buildkit-v[0-9]+\\.[0-9]+\\.[0-9]+-riscv64$"))] | first // empty')
 
           if [ -z "$RELEASE_TAG" ]; then
             echo "No BuildKit release found - skipping package build"
