@@ -286,7 +286,7 @@ docker --version
 
 ### Docker Compose Installation
 
-Docker Compose v2 is available as a separate plugin package:
+Docker Compose v2 is available as a separate plugin package. The binary inside it is the official upstream `docker-compose-linux-riscv64` from [docker/compose releases](https://github.com/docker/compose/releases), checked against its sha256 and repackaged here, not rebuilt:
 
 #### Option 1: APT Repository (Recommended)
 
@@ -322,10 +322,12 @@ sudo apt-get install -f  # Fix any dependencies
 
 #### Option 3: Manual Binary Installation
 
+Without packages, take the binary straight from upstream:
+
 ```bash
 # Download binary
-COMPOSE_VERSION="compose-v2.40.1-riscv64"
-wget "https://github.com/gounthar/docker-for-riscv64/releases/download/${COMPOSE_VERSION}/docker-compose"
+COMPOSE_VERSION="v5.8.1"
+wget -O docker-compose "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-riscv64"
 
 # Install as Docker CLI plugin
 sudo mkdir -p /usr/libexec/docker/cli-plugins
@@ -373,13 +375,22 @@ docker compose down
 
 ### BuildKit Installation
 
-BuildKit is available for RISC-V64, enabling multi-platform builds and advanced Docker Buildx features.
+Upstream BuildKit ships riscv64 itself: every [moby/buildkit release](https://github.com/moby/buildkit/releases) has a `buildkit-vX.Y.Z.linux-riscv64.tar.gz`, and the `moby/buildkit` images on Docker Hub include `linux/riscv64`. This repository no longer compiles BuildKit. It republishes the upstream `buildkitd` and `buildctl` binaries (sha256 checked against the upstream release) and packages them for the APT and RPM repositories.
 
-> **Note:** The official `moby/buildkit:buildx-stable-1` image lists `linux/riscv64` and works on riscv64. Tested once on 2026-11-25 on a Banana Pi BPI-F3 (native riscv64, inside a Debian Trixie container) with the official Docker 29.10.1 static bundle and buildx v0.39.1: `docker buildx create --driver docker-container --use` pulled it as the default image (BuildKit v0.35.1), and `docker buildx build --load` of a small Dockerfile ran to completion. With that image, no `--driver-opt image=...` is needed. The RISC-V64-specific image (`ghcr.io/gounthar/buildkit-riscv64`) described in [Option 2](#option-2-container-image-for-docker-buildx-recommended) below is still available.
+#### Option 1: Docker Buildx with the official image (Recommended)
 
-#### Option 1: APT Repository (Binaries Only)
+`docker buildx create` pulls `moby/buildkit:buildx-stable-1` by default, and that image includes `linux/riscv64`, so no `--driver-opt image=...` is needed:
 
-Install BuildKit binaries from the APT repository:
+```bash
+docker buildx create --name riscv-builder --driver docker-container --use
+docker buildx inspect --bootstrap
+```
+
+Tested once on 2026-11-25 on a Banana Pi BPI-F3 (native riscv64, inside a Debian Trixie container) with the official Docker 29.10.1 static bundle and buildx v0.39.1: the builder pulled BuildKit v0.35.1 and `docker buildx build --load` of a small Dockerfile ran to completion.
+
+The RISC-V64-specific image `ghcr.io/gounthar/buildkit-riscv64` is no longer updated. Use `moby/buildkit` instead.
+
+#### Option 2: APT Repository (Binaries Only)
 
 ```bash
 # Install buildkitd and buildctl binaries
@@ -391,32 +402,15 @@ buildkitd --version
 buildctl --version
 ```
 
-**Note:** This installs only the `buildkitd` and `buildctl` binaries. For Docker Buildx integration, you need to use the container image (see Option 2).
+This installs only the `buildkitd` and `buildctl` binaries, for running BuildKit on the host. For Docker Buildx, use Option 1.
 
-#### Option 2: Container Image for Docker Buildx (Recommended)
+#### Option 3: Manual Binary Installation
 
-```bash
-# Pull BuildKit container image
-docker pull ghcr.io/gounthar/buildkit-riscv64:latest
-
-# Create Docker Buildx builder using BuildKit
-docker buildx create \
-  --name riscv-builder \
-  --driver docker-container \
-  --driver-opt image=ghcr.io/gounthar/buildkit-riscv64:latest \
-  --use
-
-# Bootstrap the builder
-docker buildx inspect --bootstrap
-```
-
-#### Option 2: Manual Binary Installation
+Download the upstream tarball from the [moby/buildkit releases](https://github.com/moby/buildkit/releases), or the two binaries from this repository's latest `buildkit-vX.Y.Z-riscv64` release:
 
 ```bash
-# Get latest BuildKit release
-BUILDKIT_VERSION="buildkit-v0.14.0-riscv64"
+BUILDKIT_VERSION="buildkit-v0.35.1-riscv64"
 
-# Download binaries
 wget "https://github.com/gounthar/docker-for-riscv64/releases/download/${BUILDKIT_VERSION}/buildkitd"
 wget "https://github.com/gounthar/docker-for-riscv64/releases/download/${BUILDKIT_VERSION}/buildctl"
 
@@ -424,7 +418,6 @@ wget "https://github.com/gounthar/docker-for-riscv64/releases/download/${BUILDKI
 chmod +x buildkitd buildctl
 sudo mv buildkitd buildctl /usr/local/bin/
 
-# Verify installation
 buildkitd --version
 buildctl --version
 ```
@@ -446,9 +439,7 @@ docker buildx build \
   .
 ```
 
-**Container Registry:**
-- **Image**: ghcr.io/gounthar/buildkit-riscv64
-- **Tags**: `latest`, `v{VERSION}-riscv64`, `master-{DATE}`
+**Container image:** `moby/buildkit` (official, includes `linux/riscv64`).
 
 **Features:**
 - Multi-platform image building
@@ -653,9 +644,8 @@ docker --version
 - Manual trigger support for specific versions
 
 **BuildKit:**
-- Weekly builds: Every Sunday at 06:30 UTC (latest BuildKit master)
 - Release tracking: Daily check for new official BuildKit releases
-- Container images pushed to GHCR (ghcr.io/gounthar/buildkit-riscv64)
+- Each new release: upstream riscv64 binaries republished, then packaged as .deb and .rpm (no compile, no container image)
 - Manual trigger support for specific versions
 
 **Tini:**
@@ -689,10 +679,10 @@ docker --version
 - Symlink: `/usr/bin/docker-compose` (backward compat)
 
 **BuildKit releases** include:
-- **buildkitd** (~50-60MB) - BuildKit daemon binary
-- **buildctl** (~30-40MB) - BuildKit CLI client
-- **Container image** - ghcr.io/gounthar/buildkit-riscv64 (ready-to-use with Docker Buildx)
-- **VERSION.txt** - BuildKit version information
+- **buildkitd** (~75MB) - BuildKit daemon binary (upstream, unmodified)
+- **buildctl** (~32MB) - BuildKit CLI client (upstream, unmodified)
+- **VERSION.txt**, **SHA256SUMS** - version output and checksums
+- **buildkit_*.deb**, **buildkit-*.rpm** - packages, added by the package workflows
 - Enables multi-platform builds and advanced Docker Buildx features
 
 **Tini releases** include:

@@ -72,8 +72,9 @@ jobs:
 
           **Status:** Build automatically triggered
 
-          The buildkit-weekly-build workflow has been started automatically.
-          Expected completion time: ~35-40 minutes
+          The buildkit-weekly-build workflow has been started automatically. It
+          repackages the upstream riscv64 binaries (no compile), so it takes a
+          few minutes.
 
           **Monitor build progress:**
           \`\`\`bash
@@ -86,7 +87,7 @@ jobs:
           **Expected artifacts:**
           - \`buildkitd\` - BuildKit daemon
           - \`buildctl\` - BuildKit CLI client
-          - Container image: \`ghcr.io/gounthar/buildkit-riscv64:${LATEST}-riscv64\`
+          - Debian and RPM packages
 
           **Upstream release notes:** https://github.com/moby/buildkit/releases/tag/$LATEST
 

@@ -68,8 +68,9 @@ jobs:
 
           **Status:** Build automatically triggered
 
-          The compose-weekly-build workflow has been started automatically.
-          Expected completion time: ~15-20 minutes on self-hosted riscv64 runner
+          The compose-weekly-build workflow has been started automatically. It
+          repackages the upstream docker-compose-linux-riscv64 binary (no compile),
+          then triggers the Debian and RPM package builds.
 
           **Monitor build progress:**
           \`\`\`bash
