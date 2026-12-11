@@ -1,5 +1,5 @@
 Package: buildkit
-Version: 0.35.1-riscv64-1
+Version: 0.35.2-riscv64-1
 Architecture: riscv64
 Maintainer: Bruno Verächten <bruno@verachten.fr>
 Installed-Size: 69396
@@ -8,11 +8,11 @@ Suggests: docker.io (>= 20.10) | docker-ce (>= 20.10)
 Homepage: https://github.com/moby/buildkit
 Priority: optional
 Section: devel
-Filename: pool/main/b/buildkit/buildkit_0.35.1-riscv64-1_riscv64.deb
-Size: 18985852
-SHA256: 15ddab725b7c0ac3beb97b8039dc23e5bc4fa55ecb05a75baab70c49193b0175
-SHA1: dbb50b54b26c6bc248f4865beed449a865644f3d
-MD5sum: cd389fbf71a9529cdc4840b0fbd4d2e9
+Filename: pool/main/b/buildkit/buildkit_0.35.2-riscv64-1_riscv64.deb
+Size: 19007604
+SHA256: a80475517a5eb1ab0a06a69ce443f7824c3b8f6adcaadbdcece089f1caace57c
+SHA1: 26d20c649cef5fdc48c9050997721544e953edc9
+MD5sum: d56815bacf32dcbdf6f1d05036b25f3a
 Description: Concurrent, cache-efficient, and Dockerfile-agnostic builder toolkit
  BuildKit is a toolkit for converting source code to build artifacts in an
  efficient, expressive, and repeatable manner. It is the next-generation

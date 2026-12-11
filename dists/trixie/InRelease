@@ -4,35 +4,35 @@ Hash: SHA512
 Origin: docker-riscv64
 Label: Docker RISC-V64
 Codename: trixie
-Date: Thu, 10 Dec 2026 08:23:38 UTC
+Date: Fri, 11 Dec 2026 08:19:26 UTC
 Architectures: riscv64
 Components: main
 Description: Docker Engine for RISC-V64
 MD5Sum:
- 027a88fbfb833a0ff5a1479aabc13d00 8754 main/binary-riscv64/Packages
- 40334ca3652f5a99a301e51a8e0569ce 3315 main/binary-riscv64/Packages.gz
+ 550d5416ef8eb4b998a33a8114669558 8754 main/binary-riscv64/Packages
+ 26f0ea6f496ef350758e2adf1bece324 3316 main/binary-riscv64/Packages.gz
  9852bd9d838105f01fcafc21fda5984e 124 main/binary-riscv64/Release
 SHA1:
- 9dbc72c8336864d8cb9f509d4f72dc653530d033 8754 main/binary-riscv64/Packages
- a8b6190c419763182529bbfaee6ae9038e9e1755 3315 main/binary-riscv64/Packages.gz
+ dd89ccdff89f23e0d26e972d031a94c8bc3a71bb 8754 main/binary-riscv64/Packages
+ 2fe04ec39891fcff451e7122828c5d09b98e34db 3316 main/binary-riscv64/Packages.gz
  b7225961fc1f44f74040069f34eb67abeaa4ffd5 124 main/binary-riscv64/Release
 SHA256:
- c8951273b1968114854530980ed220a70fafd002891b640583283051447ea04f 8754 main/binary-riscv64/Packages
- 5f21c8e5ff6d9446b0f28110c51e0b0aae4c00c83ce1c0edad14124613b6989c 3315 main/binary-riscv64/Packages.gz
+ 01d6dae2fe16c022f163b833485567bc2ca99f4fee200f994ed7cb4c02602d55 8754 main/binary-riscv64/Packages
+ 4662c4cc06c9503d445a53d12a21c0c468943e6e6b98293ebf0650b73ce101e0 3316 main/binary-riscv64/Packages.gz
  58b302992d272775817ccba4454a67bde99cf7de79067618e4f23708835558c0 124 main/binary-riscv64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEVhiDQUJbAHQHIptI+xlj/DV1o50FAmsaYYsACgkQ+xlj/DV1
-o50bdg//WcA4ExcmUj1RbEsxJKzrp/fkQFGwhA59IKV6RgKBywP9HkjktDgHNVse
-SyhRfMCZya6QiXEgeOEppBVeV5af0rkJ15bk1dGE86Fe6k9kRmL6yWtptwI2z9iR
-DiDcNTBpff4e49Swq3CerGpbp98TFojc0TP2zuVueDKMy6vgE777nDlMxP9+SVy3
-14ra+n8tKqc7HogFi1QNH6MwKIfaUNuPTCoAr5g6XUqGJqLzodaodnZpew29Xsam
-xgx8fVyFnadCpLPED9A6w5m9pjpCMszidEP2YPlj5AUVyYeATWZ9KHZTgBCLfF8J
-GP8sonEgut6S3fj9YnoTY9J52Z0cjhfrwb+4hMzjQPvkqGs76tQCqELRXswxYv5l
-vQPvdXxQdJCr23ycNU0ihXPWL+MJqPAR4RwGhbyAMqKLC+s5S+oIZdIXq5AISlcB
-2U4nv7nxHrH/KjIUY1Wap9X3Xyd4N2CjJxl5cmSJP3Kt+USI/baik0IR1QMaDBEM
-hqoxkc4cacvYnNFNnTidztqRvk9c3nA63Xr+N3q4ef+xv9OoWS3qJgxd5b8BLkmQ
-pA2E3a3wVkt8ZgVVleJoWGc70yjfUxFcvjexKSaw9ZsH7ApIfW2ttO1b1xl1EtxL
-ujdfwUI3sFqEUyWNICT1nrTzWRiPrPvgbU1lnJQWFrWKnNtMR88=
-=V71O
+iQIzBAEBCgAdFiEEVhiDQUJbAHQHIptI+xlj/DV1o50FAmsbsg4ACgkQ+xlj/DV1
+o52yiQ//RwouLAmSR21hf7xKZ1MFMMbJoqtfq5ZZ1AyXPHjvGYF6OF43x+US7zbI
++Z9D3L3r0+oTPeu77wKTMWV9QyEbU0bPckpCYlKB7McbDV5MEBFbMAlr1pei4l3N
+Z+Ve9gZDLThNT2vu4Xxecuh3oEDmhv63kmanU00WXjSyrxk+qbyuJOX3xUJmg7Xa
+NujVzgVXRIjrr9GK81HCiEGLLZgaeyAa0hBm9NDp1xPTk5wnlcuB1EJNtRJb7/dx
+LAJsCp7uSpz1DMO9FujDTBEd0HUR/BFjcTtE0xrYXd5Msi9UjMzpSYawEYkofElE
+tKSSp5RvcFKPqWM8NZccnWbiG+2cBvRNneF86/ZAOQxfQeI357Hg8irjkeo6pj51
+m6pwqXAQRnlFLSYKD9iIZejDZP9GF3AMX1TW845jT3TuXATq7Tc3QK6Z158TCpIL
+Ekl0VY/nPm18IGfguLD4G/Wta361lkKx/QNCxq4zn9azvIqnULqkk8+qJwuphUZc
+ktAyUkdDkE/cHFtJiOOk/6VpJtcK1LmCHxN7YlGBOamYsCXnVZIyFT/k63W89PI4
+9Fb1Mq1IvjA4XkNLWfI3ASo4fQdQJGsgDbMwGGQGrC5O9HiVVbORLqYaMbhSXmvm
+v49xA85negEch49AV29RG0YmkkG6yzeHSSuqtBVT3vBx7wXqnZ4=
+=38hX
 -----END PGP SIGNATURE-----
