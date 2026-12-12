@@ -1,19 +1,19 @@
 Origin: docker-riscv64
 Label: Docker RISC-V64
 Codename: trixie
-Date: Fri, 11 Dec 2026 08:19:26 UTC
+Date: Sat, 12 Dec 2026 07:04:43 UTC
 Architectures: riscv64
 Components: main
 Description: Docker Engine for RISC-V64
 MD5Sum:
- 550d5416ef8eb4b998a33a8114669558 8754 main/binary-riscv64/Packages
- 26f0ea6f496ef350758e2adf1bece324 3316 main/binary-riscv64/Packages.gz
+ f7c72a99a4b7b2ac15b25d3bc4d18d78 8754 main/binary-riscv64/Packages
+ 736f8452461cea9f5221e81f0f6f3cef 3317 main/binary-riscv64/Packages.gz
  9852bd9d838105f01fcafc21fda5984e 124 main/binary-riscv64/Release
 SHA1:
- dd89ccdff89f23e0d26e972d031a94c8bc3a71bb 8754 main/binary-riscv64/Packages
- 2fe04ec39891fcff451e7122828c5d09b98e34db 3316 main/binary-riscv64/Packages.gz
+ 6d4ce6ed7cd97789e42974cb1123fb2c06824c21 8754 main/binary-riscv64/Packages
+ 749629d8ac7a4b07da3b051aca9455f4e7fef81d 3317 main/binary-riscv64/Packages.gz
  b7225961fc1f44f74040069f34eb67abeaa4ffd5 124 main/binary-riscv64/Release
 SHA256:
- 01d6dae2fe16c022f163b833485567bc2ca99f4fee200f994ed7cb4c02602d55 8754 main/binary-riscv64/Packages
- 4662c4cc06c9503d445a53d12a21c0c468943e6e6b98293ebf0650b73ce101e0 3316 main/binary-riscv64/Packages.gz
+ caa1a9b243e0c848eb002a5134b094733bec9351432b27e4f5ea23bff4cb6ee3 8754 main/binary-riscv64/Packages
+ d718111ec0fc616f09263ac66d0a7bb5f3ca90f02d87f1b8bb12b53bfc12aa0b 3317 main/binary-riscv64/Packages.gz
  58b302992d272775817ccba4454a67bde99cf7de79067618e4f23708835558c0 124 main/binary-riscv64/Release
