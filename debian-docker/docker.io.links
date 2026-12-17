@@ -1,1 +1,1 @@
-/usr/bin/tini /usr/bin/docker-init
+/usr/bin/tini-static /usr/bin/docker-init
