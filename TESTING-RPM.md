@@ -104,7 +104,9 @@ done
 # Expected files:
 # runc: /usr/bin/runc
 # containerd: /usr/bin/containerd, /usr/bin/containerd-shim-runc-v2, /usr/lib/systemd/system/containerd.service
-# moby-engine: /usr/bin/dockerd, /usr/bin/docker-proxy, /usr/libexec/docker/docker-init, /usr/lib/systemd/system/docker.service, /usr/lib/systemd/system/docker.socket
+# moby-engine: /usr/bin/dockerd, /usr/bin/docker-proxy, /usr/lib/systemd/system/docker.service, /usr/lib/systemd/system/docker.socket
+#   plus /usr/libexec/docker/docker-init from 29.10.2-2 on; packages built
+#   before that (including the 28.5.1 example above) do not have it
 ```
 
 ### 2.4 Check Dependencies
