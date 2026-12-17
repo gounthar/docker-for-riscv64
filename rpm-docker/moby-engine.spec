@@ -19,6 +19,8 @@ Requires:       runc >= 1.3.0
 Requires:       iptables
 Requires:       systemd
 Requires:       libseccomp
+# docker-init below links to its binary
+Requires:       tini-static
 Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
@@ -26,7 +28,6 @@ Requires(postun): systemd
 Recommends:     ca-certificates
 Recommends:     docker-cli
 Recommends:     git
-Recommends:     tini
 Recommends:     xz
 
 Conflicts:      docker-ce
@@ -60,6 +61,12 @@ install -d %{buildroot}/usr/lib/systemd/system
 install -p -m 0755 %{SOURCE0} %{buildroot}%{_bindir}/dockerd
 install -p -m 0755 %{SOURCE1} %{buildroot}%{_bindir}/docker-proxy
 
+# docker-init (docker run --init) is the static tini: dockerd bind-mounts it
+# into the container, where a dynamic glibc binary fails in musl images.
+# Same location as Fedora's own moby-engine.
+install -d %{buildroot}%{_libexecdir}/docker
+ln -s %{_bindir}/tini-static %{buildroot}%{_libexecdir}/docker/docker-init
+
 # Install systemd unit files
 install -p -m 0644 %{SOURCE2} %{buildroot}/usr/lib/systemd/system/docker.service
 install -p -m 0644 %{SOURCE3} %{buildroot}/usr/lib/systemd/system/docker.socket
@@ -80,6 +87,8 @@ getent group docker >/dev/null || groupadd -r docker
 %files
 %{_bindir}/dockerd
 %{_bindir}/docker-proxy
+%dir %{_libexecdir}/docker
+%{_libexecdir}/docker/docker-init
 /usr/lib/systemd/system/docker.service
 /usr/lib/systemd/system/docker.socket
 
