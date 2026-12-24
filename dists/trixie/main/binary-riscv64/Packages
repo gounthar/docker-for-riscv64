@@ -39,18 +39,18 @@ Description: Concurrent, cache-efficient, and Dockerfile-agnostic builder toolki
  the RISC-V 64-bit architecture.
 
 Package: cagent
-Version: 1.172.0-1
+Version: 1.174.0-1
 Architecture: riscv64
 Maintainer: Bruno Verachten <bruno.verachten@gmail.com>
-Installed-Size: 181119
+Installed-Size: 181513
 Homepage: https://github.com/docker/cagent
 Priority: optional
 Section: devel
-Filename: pool/main/c/cagent/cagent_1.172.0-1_riscv64.deb
-Size: 32502628
-SHA256: 86e9b9d19264f97450f702fb1db683c3985ccaba8fd8a2b8da760ef78b2eea1d
-SHA1: 80b22f4edf1db85ec8f8ed6d5e0f54b69216513c
-MD5sum: 48d1c41ea98759a12ea2a3074a699288
+Filename: pool/main/c/cagent/cagent_1.174.0-1_riscv64.deb
+Size: 32569580
+SHA256: b74d213bc3bbc60141cfd872609958f68842eefca810fe4f48753f3898f524b2
+SHA1: e12816cf0fd7c5af76cfd9e9e10f0da5261311cf
+MD5sum: e50cc4bde5030e591aa69fc2f39dd357
 Description: Multi-agent AI runtime by Docker Engineering for RISC-V64
  cagent is a powerful, easy to use, customizable multi-agent runtime that
  orchestrates AI agents with specialized capabilities and tools.
