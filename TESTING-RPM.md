@@ -34,7 +34,7 @@ sudo dnf install -y rpm-build rpmlint createrepo_c
 
 ```bash
 # Trigger manual workflow for a specific version
-gh workflow run build-rpm-package.yml -f release_tag=v28.5.1-riscv64
+gh workflow run build-rpm-package.yml -f release_tag=v29.10.2-riscv64
 
 # Monitor build progress
 gh run watch
@@ -47,13 +47,14 @@ gh run list --workflow=build-rpm-package.yml --limit 5
 
 ```bash
 # Check release assets
-VERSION="v28.5.1-riscv64"
+VERSION="v29.10.2-riscv64"
 gh release view $VERSION
 
-# Expected RPM files:
-# - runc-1.3.0-1.fc*.riscv64.rpm
-# - containerd-1.7.28-1.fc*.riscv64.rpm
-# - moby-engine-28.5.1-1.fc*.riscv64.rpm
+# Expected RPM files (a rebuild adds a new release number next to the old
+# ones; this release carries both -1 and -2):
+# - runc-1.5.3-2.fc*.riscv64.rpm
+# - containerd-2.4.3-2.fc*.riscv64.rpm
+# - moby-engine-29.10.2-2.fc*.riscv64.rpm
 ```
 
 ## Phase 2: Package Validation
@@ -61,11 +62,12 @@ gh release view $VERSION
 ### 2.1 Download and Inspect Packages
 
 ```bash
-VERSION="v28.5.1-riscv64"
+VERSION="v29.10.2-riscv64"
 
-# Download all RPM packages
+# Download the latest build of each RPM package (-2 here; '*.rpm' would
+# also fetch the superseded -1 packages)
 mkdir -p ~/rpm-test && cd ~/rpm-test
-gh release download $VERSION --pattern '*.rpm' --repo gounthar/docker-for-riscv64
+gh release download $VERSION --pattern '*-2.fc*.rpm' --repo gounthar/docker-for-riscv64
 
 # Verify package integrity
 for rpm in *.rpm; do
@@ -105,8 +107,8 @@ done
 # runc: /usr/bin/runc
 # containerd: /usr/bin/containerd, /usr/bin/containerd-shim-runc-v2, /usr/lib/systemd/system/containerd.service
 # moby-engine: /usr/bin/dockerd, /usr/bin/docker-proxy, /usr/lib/systemd/system/docker.service, /usr/lib/systemd/system/docker.socket
-#   plus /usr/libexec/docker/docker-init from 29.10.2-2 on; packages built
-#   before that (including the 28.5.1 example above) do not have it
+#   plus /usr/libexec/docker/docker-init from 29.10.2-2 on (a symlink to
+#   /usr/bin/tini-static); packages built before that do not have it
 ```
 
 ### 2.4 Check Dependencies
